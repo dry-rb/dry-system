@@ -230,15 +230,19 @@ module Dry
 
         @step_running = step_name
 
-        source.run_callback(:before, step_name)
-        source.public_send(step_name)
-        source.run_callback(:after, step_name)
+        begin
+          source.run_callback(:before, step_name)
+          source.public_send(step_name)
+          source.run_callback(:after, step_name)
 
-        statuses << step_name
+          statuses << step_name
 
-        apply
-
-        @step_running = nil
+          apply
+        ensure
+          # Clear this even if the step raises, so the step can be run again. Otherwise the
+          # provider would skip every later attempt, as if the step were still running.
+          @step_running = nil
+        end
 
         self
       end

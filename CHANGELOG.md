@@ -16,6 +16,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 
 ### Fixed
 
+- Run a provider's lifecycle step again on the next attempt after it raises an error. Previously the provider skipped every later attempt at that step, as if it were still running. Its components were never registered, so resolving them raised a `KeyError` that hid the original error. (@timriley in #299)
+
 ### Security
 
 [Unreleased]: https://github.com/dry-rb/dry-system/compare/v1.3.0...main
