@@ -149,6 +149,29 @@ RSpec.describe Dry::System::Container, ".register_provider" do
     expect(system.providers[:db].statuses).to eql(%i[prepare start])
   end
 
+  specify "a lifecycle step that raises is run again on the next attempt" do
+    attempts = []
+
+    system.register_provider(:flaky) do
+      start do
+        attempts << :start
+        raise "not ready" if attempts.length < 3
+
+        register "flaky", "started"
+      end
+    end
+
+    expect { system.providers.start(:flaky) }.to raise_error(RuntimeError, "not ready")
+    expect(system.providers[:flaky]).not_to be_started
+
+    # Resolving a component starts its provider on demand
+    expect { system["flaky"] }.to raise_error(RuntimeError, "not ready")
+
+    expect(system["flaky"]).to eq "started"
+    expect(attempts).to eq %i[start start start]
+    expect(system.providers[:flaky].statuses).to eql(%i[prepare start])
+  end
+
   it "raises when a duplicated identifier was used" do
     system.register_provider(:logger) {}
 
